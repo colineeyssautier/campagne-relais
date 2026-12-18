@@ -773,7 +773,7 @@ function stepBlock(o){
  if(!session)return"";
  const fu=isFU(o.status);
  return`<div style="border:1px solid #8884;border-radius:8px;padding:10px;margin-bottom:12px"><div><b>${L("Where we are","Où on en est")}</b> : <span class="tag">${esc(L(...STATUS[o.status]))}</span>${o.next?` <span class="mut">${L("next step","prochaine échéance")} ${esc(fdate(o.next))}</span>`:""}</div>
- <p class="mut" style="margin:6px 0">${L("Mark what you just did. The follow-up tab, the history and the journal update by themselves.","Marquez ce que vous venez de faire. L'onglet Suivi, l'historique et le journal se mettent à jour tout seuls.")}</p>
+ <div style="height:6px"></div>
  <div class="row" style="flex-wrap:wrap;gap:6px">${STEPS.map(k=>`<button data-step="${k}" class="${o.status===k?"pri":""}">${esc(L(...STATUS[k]))}</button>`).join("")}<button data-go="track">${L("See in follow-up","Voir dans le suivi")}</button></div></div>`;
 }
 document.addEventListener("click",e=>{
