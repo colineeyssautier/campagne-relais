@@ -381,7 +381,7 @@ function asks(o){
 }
 function detail(o){
  const c=legal(o,o.ask),follow=isFU(o.status);
- return`<div id="detail" class="split"><aside class="card"><h2>${esc(o.name)}</h2>${negotiation(o)}</aside><div class="card"><div class="grid">
+ return`<div id="detail" class="split"><aside class="card"><h2>${esc(o.name)}</h2>${negotiation(o)}</aside><div class="card">${stepBlock(o)}<div class="grid">
  <label>${L("Type","Type")}<select data-o="type">${opts(TYPES,o.type)}</select></label></div><label style="margin-top:8px">${L("What they do","Leur action")}<textarea data-o="about" style="min-height:52px">${esc(o.about||"")}</textarea></label>${/^https:\/\//.test(o.source||"")?`<p class="mut" style="margin:4px 0">${L("Public source","Source publique")} : <a href="${esc(o.source)}" target="_blank" rel="noopener">${esc(new URL(o.source).hostname)}</a></p>`:""}${contactsBlock(o)}${historyBlock(o)}${asks(o)}
  <details id="msgbox" style="margin-top:12px" ${msgOpen?"open":""}><summary><b>${follow?L("Send a follow-up","Envoyer une relance"):L("Send the request","Envoyer la demande")}</b></summary>
  ${c.level==="bad"?`<p class="mut">${L("No message is drafted for a blocked ask. Change the ask above.","Aucun message pour une demande bloquée. Modifiez la demande ci-dessus.")}</p>`:`<textarea id="draft">${esc((follow?o.msgF:o.msg)??(follow?followDraft(o):draft(o)))}</textarea>
@@ -445,7 +445,7 @@ document.addEventListener("click",e=>{
  else if(d.short){const o=byId(d.short);if(o.status==="found")o.status="shortlist";else if(o.status==="shortlist")o.status="found"}
  else if(d.warm){const o=byId(d.warm);o.warm=!o.warm}
  else if(t.id==="copy"){const a=$("#draft");a.select();navigator.clipboard?navigator.clipboard.writeText(a.value):document.execCommand("copy");t.textContent=L("Copied","Copié");return}
- else if(t.id==="sent"){const o=byId(sel);{const nx=o.status==="contacted"?"followup":o.status==="followup"?"followup2":isFU(o.status)?"followup3":"contacted";log("Message envoyé à "+o.name+" : statut « "+L(...STATUS[o.status])+" » → « "+L(...STATUS[nx])+" »",{t:"ostat",id:o.id,status:o.status,next:o.next||""})}o.status=o.status==="contacted"?"followup":o.status==="followup"?"followup2":isFU(o.status)?"followup3":"contacted";o.next=addDays(today(),7);tab="track"}
+ else if(t.id==="sent"){const o=byId(sel);{const nx=o.status==="contacted"?"followup":o.status==="followup"?"followup2":isFU(o.status)?"followup3":"contacted";log("Message envoyé à "+o.name+" : statut « "+L(...STATUS[o.status])+" » → « "+L(...STATUS[nx])+" »",{t:"ostat",id:o.id,status:o.status,next:o.next||""});addHistory(o.id,"mail","Message envoyé ("+STATUS[nx][1].toLowerCase()+")","Relancer",addDays(today(),7))}o.status=o.status==="contacted"?"followup":o.status==="followup"?"followup2":isFU(o.status)?"followup3":"contacted";o.next=addDays(today(),7);tab="track"}
  else if(t.id==="addT"){const v=$("#newT").value.trim();if(!v)return;S.tasks.custom=[...custom(),{id:"c"+Date.now(),p:+$("#newP").value,t:v}]}
  else if(d.rm){S.tasks.custom=custom().filter(c=>c.id!==d.rm);delete S.tasks[d.rm]}
  else if(t.id==="csv")return csv();
@@ -758,6 +758,28 @@ document.addEventListener("click",async e=>{
    try{await api("/rest/v1/people",{method:"POST",headers:{Prefer:"resolution=merge-duplicates"},body:JSON.stringify([{campaign_id:CID,id,data,updated_at:new Date().toISOString()}])});p.status=u.status;p.next=u.next}catch(_){alert(L("Not saved","Non enregistré"));return}}}
  const me=whoAmI();a.undone_by=me;
  api(`/rest/v1/activity?id=eq.${encodeURIComponent(a.id)}`,{method:"PATCH",body:JSON.stringify({undone_by:me})}).catch(()=>{});
+ save();render();
+});
+
+// Step buttons on the organisation page: one click updates the status, the follow-up date, the history and the journal.
+async function addHistory(org,ch,summary,next,due){
+ if(!session)return;const id="h"+Date.now().toString(36)+Math.random().toString(36).slice(2,5),data={date:today(),channel:L(...CHANNELS[ch]),by:whoAmI().split(" ")[0]||"Coline",summary,next:next||"",due:due||""};
+ try{await api("/rest/v1/interactions",{method:"POST",body:JSON.stringify([{campaign_id:CID,id,org_id:org,data}])});if(H)H.push({...data,id,org})}catch(_){}
+}
+const STEPS=["shortlist","contacted","followup","followup2","followup3","yes","no"];
+function stepBlock(o){
+ if(!session)return"";
+ const fu=isFU(o.status);
+ return`<div style="border:1px solid #8884;border-radius:8px;padding:10px;margin-bottom:12px"><div><b>${L("Where we are","Où on en est")}</b> : <span class="tag">${esc(L(...STATUS[o.status]))}</span>${o.next?` <span class="mut">${L("next step","prochaine échéance")} ${esc(fdate(o.next))}</span>`:""}</div>
+ <p class="mut" style="margin:6px 0">${L("Mark what you just did. The follow-up tab, the history and the journal update by themselves.","Marquez ce que vous venez de faire. L'onglet Suivi, l'historique et le journal se mettent à jour tout seuls.")}</p>
+ <div class="row" style="flex-wrap:wrap;gap:6px">${STEPS.map(k=>`<button data-step="${k}" class="${o.status===k?"pri":""}">${esc(L(...STATUS[k]))}</button>`).join("")}<button data-go="track">${L("See in follow-up","Voir dans le suivi")}</button></div></div>`;
+}
+document.addEventListener("click",e=>{
+ const b=e.target.closest("[data-step]");if(!b||!session)return;
+ const o=byId(sel);if(!o||o.status===b.dataset.step)return;const k=b.dataset.step,prev=o.status;
+ log(o.name+" : statut « "+L(...STATUS[prev])+" » → « "+L(...STATUS[k])+" »",{t:"ostat",id:o.id,status:prev,next:o.next||""});
+ o.status=k;o.next=["contacted","followup","followup2","followup3"].includes(k)?addDays(today(),7):"";
+ addHistory(o.id,k==="yes"||k==="no"?"other":"mail","Statut : « "+STATUS[prev][1]+" » → « "+STATUS[k][1]+" »",o.next?"Relancer":"",o.next);
  save();render();
 });
 var _navKey=null,_popping=false;
