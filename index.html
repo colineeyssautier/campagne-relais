@@ -193,6 +193,10 @@ const NAF_WORDS={"56.":"cafe restaurant commerce","47.":"commerce","95.29":"repa
 let _tk="",_tv=[];
 function topics(){if(S.data.topics===_tk)return _tv;_tk=S.data.topics;return _tv=topics0()}
 function topics0(){return S.data.topics.split("\n").map(l=>{const [name,pct,keys,pledge,friction]=l.split("|").map(x=>(x||"").trim());const words=v=>(v||"").split(",").map(k=>norm(k.trim())).filter(Boolean);return{name,pct:+pct||0,rawKeys:keys||"",keys:words(keys),pledge:pledge||"",rawFriction:friction||"",friction:words(friction)}}).filter(t=>t.name)}
+function mentionsOf(t){const m=(S.data.mentions||{})[t.name];return m===undefined?Math.round(t.pct*(S.data.doors||0)/100):m}
+function setMentions(name,n){n=Math.max(0,Math.round(+n||0));S.data.mentions={...(S.data.mentions||{}),[name]:n};
+ const doors=S.data.doors||0;if(!doors)return;
+ S.data.topics=S.data.topics.split("\n").map(l=>{const p=l.split("|");if((p[0]||"").trim()!==name)return l;p[1]=" "+Math.min(100,Math.round(n/doors*100))+" ";return p.join("|")}).join("\n")}
 const has=(text,k)=>new RegExp("\\b"+k.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")).test(text);
 function profile(o){return norm([o.name,o.about,...Object.entries(NAF_WORDS).filter(([p])=>(o.naf||"").startsWith(p)).map(x=>x[1])].join(" "))}
 function matches0(o){
@@ -274,7 +278,8 @@ function csv(){
 function analysis(){
  const f=(k,l)=>`<label>${l}<input type="number" min="0" data-d="${k}" value="${S.data[k]||""}"></label>`;
  const rows=sorted().map(o=>{const m=match(o),fr=frictions(o);return`<tr><td>${esc(o.name)}</td><td>${esc(STRENGTH(m))}</td><td>${m?esc(m.t.name):"–"}</td><td class="warn">${fr.map(t=>esc(t.name)).join(", ")}</td><td><button data-open="${esc(o.id)}">${L("Open","Ouvrir")}</button></td></tr>`}).join("");
- return`<div class="card"><h2>${L("What we stand for","Ce que nous défendons")}</h2><div class="wide"><table><tr><th>${L("Topic","Sujet")}</th><th>${L("Our position","Notre position")}</th><th>${L("Households","Foyers")}</th></tr>${topics().map(t=>`<tr><td>${esc(t.name)}</td><td>${esc(t.pledge)}</td><td>${t.pct} %</td></tr>`).join("")}</table></div>
+ return`<div class="card"><h2>${L("What we stand for","Ce que nous défendons")}</h2><div class="wide"><table><tr><th>${L("Topic","Sujet")}</th><th>${L("Our position","Notre position")}</th><th>${L("Households who raised it","Foyers l'ayant cité")}</th><th>%</th></tr>${topics().map(t=>`<tr><td>${esc(t.name)}</td><td>${esc(t.pledge)}</td><td><input type="number" min="0" style="width:80px" data-mt="${esc(t.name)}" value="${mentionsOf(t)}"></td><td>${t.pct} %</td></tr>`).join("")}</table></div>
+ <h3>${L("Topics raised at the door","Thèmes soulevés au porte-à-porte")}</h3><p class="mut" style="margin:0 0 8px">${L("Each time a household raises a topic, click it. The percentage is computed from the households met and feeds the scores and the messages.","À chaque foyer qui évoque un sujet, cliquez dessus. Le pourcentage est calculé à partir des foyers rencontrés et alimente les scores et les messages.")}</p><div class="row" style="flex-wrap:wrap;gap:6px">${topics().map(t=>`<button data-mplus="${esc(t.name)}">+1 ${esc(t.name)} <span class="tag">${mentionsOf(t)}</span></button>`).join("")}</div>
  <details style="margin-top:8px"><summary class="mut">${L("Edit positions","Modifier les positions")}</summary><label>${L("topic | % | related words | our position | words of those it may worry","sujet | % | mots liés | notre position | mots de ceux qu'elle peut inquiéter")}<textarea data-d="topics" style="min-height:120px">${esc(S.data.topics)}</textarea></label></details>
  <div class="grid" style="margin-top:12px">${f("doors",L("Households met","Foyers rencontrés"))}${f("meetings",L("Meetings held","Réunions tenues"))}${f("turnout",L("Average attendance","Participation moyenne"))}${f("volunteers",L("Active volunteers","Bénévoles actifs"))}</div></div>
  <div class="card wide"><h2>${L("Matching with organisations","Correspondance avec les structures")}</h2><table><tr><th>${L("Organisation","Structure")}</th><th>${L("Affinity","Affinité")}</th><th>${L("Common topic","Sujet commun")}</th><th>${L("Sensitive","Point sensible")}</th><th></th></tr>${rows}</table></div>`;
@@ -421,20 +426,22 @@ function render(){
  $("#exp").textContent=L("Export","Exporter");const who=$("#who");who.hidden=!session;if(!session)who.open=false;who.querySelector("summary").textContent=L("Signed in as Coline Eyssautier","Connectée en tant que Coline Eyssautier");who.querySelector("span").textContent=session?.user?.email||"";who.querySelector("button").textContent=L("Sign out","Déconnexion");$("#login").textContent=session?L("Sign out","Déconnexion"):L("Team access","Accès équipe");
  $("#main").innerHTML=!ready?`<div class="card">${sync==="offline"?L("The database could not be reached. Reload the page.","La base de données est inaccessible. Rechargez la page."):L("Loading the campaign…","Chargement de la campagne…")}</div>`:VIEW[tab]();
  // Visitors can browse and explore, only the signed-in team can change things.
- if(!session)document.querySelectorAll("#main [data-b],#main [data-o],#main [data-st],#main [data-next],#main [data-task],#main [data-todo],#main #tform input,#main #tform select,#main #tform button,#main [data-check],#main [data-r],#main [data-d],#main [data-us],#main [data-need],#main [data-flag],#main [data-short],#main [data-warm],#main [data-del],#main [data-rm],#search,#add,#newName,#newType,#addB,#bl,#ba,#newT,#newP,#addT,#draft,#read,#sent,#regen,#mail").forEach(x=>x.disabled=true);
+ if(!session)document.querySelectorAll("#main [data-b],#main [data-o],#main [data-st],#main [data-next],#main [data-task],#main [data-todo],#main #tform input,#main #tform select,#main #tform button,#main [data-check],#main [data-r],#main [data-d],#main [data-mt],#main [data-mplus],#main [data-us],#main [data-need],#main [data-flag],#main [data-short],#main [data-warm],#main [data-del],#main [data-rm],#search,#add,#newName,#newType,#addB,#bl,#ba,#newT,#newP,#addT,#draft,#read,#sent,#regen,#mail").forEach(x=>x.disabled=true);
  $("#imp").parentElement.hidden=!session;
  status();
+ navSync();
 }
 const byId=id=>S.orgs.find(o=>o.id===id);
 document.addEventListener("click",e=>{
  const t=e.target.closest("button");if(!t)return;const d=t.dataset;
+ if(d.mplus!==undefined){const x=topics().find(q=>q.name===d.mplus);if(x){setMentions(x.name,mentionsOf(x)+1);save();render()}return}
  if(d.go){tab=d.go}
  else if(d.lang){lang=d.lang;msg="";try{localStorage.setItem("relais-lang",lang)}catch(_){}}
  else if(t.id==="login"){if(session){setSession(null);sync="";load()}else{const f=$("#loginForm");f.hidden=!f.hidden;f.style.display=f.hidden?"none":"flex";return}}
  else if(t.id==="exp")return dl("relais.json",JSON.stringify(S,null,1),"application/json");
  else if(t.id==="search")return search();
  else if(t.id==="add"){const n=$("#newName").value.trim();if(!n)return;const id="m"+Date.now();S.orgs.push({id,name:n,type:$("#newType").value,naf:"",address:"",dist:null,status:"shortlist",warm:false,ask:"attend",next:"",note:""});sel=id}
- else if(d.open){sel=d.open;tab="find";save();render();return $("#detail")&&$("#detail").scrollIntoView()}
+ else if(d.open){sel=d.open;tab="find";view="orgs";save();render();return $("#detail")&&$("#detail").scrollIntoView()}
  else if(d.short){const o=byId(d.short);if(o.status==="found")o.status="shortlist";else if(o.status==="shortlist")o.status="found"}
  else if(d.warm){const o=byId(d.warm);o.warm=!o.warm}
  else if(t.id==="copy"){const a=$("#draft");a.select();navigator.clipboard?navigator.clipboard.writeText(a.value):document.execCommand("copy");t.textContent=L("Copied","Copié");return}
@@ -456,10 +463,11 @@ document.addEventListener("change",e=>{
  if(t.id==="imp"){const f=t.files[0];if(!f)return;f.text().then(x=>{try{const j=JSON.parse(x);if(!j.brief||!Array.isArray(j.orgs))throw 0;
    // imported values are reduced to known keys and safe types
    j.orgs=j.orgs.map(o=>({id:String(o.id),name:String(o.name),type:TYPES[o.type]?o.type:"business",naf:String(o.naf||""),address:String(o.address||""),dist:typeof o.dist==="number"?o.dist:null,status:STATUS[o.status]?o.status:"found",warm:!!o.warm,ask:OFFERS[o.ask]?o.ask:"attend",next:String(o.next||""),note:String(o.note||""),about:String(o.about||""),source:String(o.source||""),msg:typeof o.msg==="string"?o.msg:undefined,msgF:typeof o.msgF==="string"?o.msgF:undefined}));
-   const dd=j.data||{};j.data={doors:+dd.doors||0,meetings:+dd.meetings||0,turnout:+dd.turnout||0,volunteers:+dd.volunteers||0,topics:String(dd.topics||""),identity:String(dd.identity||""),source:String(dd.source||"")};
+   const dd=j.data||{};j.data={doors:+dd.doors||0,meetings:+dd.meetings||0,turnout:+dd.turnout||0,volunteers:+dd.volunteers||0,topics:String(dd.topics||""),identity:String(dd.identity||""),source:String(dd.source||""),mentions:Object.fromEntries(Object.entries(dd.mentions||{}).map(([k,v])=>[String(k),Math.max(0,+v||0)]))};
    S=Object.assign(fresh(),j);if(!THEMES[S.brief.theme])S.brief.theme="environment";S.budget=(S.budget||[]).map(b=>({label:String(b.label),amount:+b.amount||0}));S.recap={attendance:+S.recap.attendance||0,volunteers:+S.recap.volunteers||0,notes:String(S.recap.notes||"")};save();render()}catch(_){alert(L("Invalid file","Fichier non valide"))}});return}
  if(t.id==="read"){$("#sent").disabled=!t.checked;return}
- if(d.d){S.data[d.d]=d.d==="topics"?t.value:+t.value||0}
+ if(d.mt!==undefined){setMentions(d.mt,t.value)}
+ else if(d.d){S.data[d.d]=d.d==="topics"?t.value:+t.value||0;if(d.d==="doors"){const m=S.data.mentions||{};topics().forEach(x=>{if(m[x.name]!==undefined)setMentions(x.name,m[x.name])})}}
  else if(d.b){S.brief[d.b]=t.value;if(d.b!=="date"&&d.b!=="theme"){save();return}}
  else if(d.o){byId(sel)[d.o]=t.value;if(d.o==="note"){save();return}}
  else if(d.st){const o=byId(d.st);o.status=t.value;if(t.value==="yes"||t.value==="no")o.next=""}
@@ -478,7 +486,7 @@ $("#loginForm").addEventListener("submit",async e=>{
 });
 /* Network of private individuals: separate table, readable by the team account only, never part of the public data or the export. */
 const ROLES={volunteer:["Volunteer","Bénévole"],host:["Host a home meeting","Accueillir une réunion chez soi"],quartier:["Neighbourhood contact","Relais de quartier"],expertise:["Expertise on a topic","Expertise sur un sujet"],venue:["Help find a venue","Aider à trouver un lieu"],donation:["Personal donation","Don personnel"]};
-const PSTATUS={new:["To contact","À contacter"],contacted:["Contacted","Contacté"],engaged:["Involved","Impliqué"],no:["Not interested","Pas intéressé"]};
+const PSTATUS={new:["To contact","À contacter"],contacted:["Contacted","Contacté"],followup:["1st follow-up","1re relance"],followup2:["2nd follow-up","2e relance"],followup3:["3rd follow-up","3e relance"],engaged:["Involved","Impliqué"],no:["Not interested","Pas intéressé"]};
 const PFIELDS=[["name","Name","Nom",1],["contact","E-mail or phone","E-mail ou téléphone"],["job","Occupation","Activité"],["sector","Sector","Secteur"],["interests","Interests (keywords)","Centres d'intérêt (mots-clés)"],["experience","History with the campaign","Ce qui s'est passé avec la campagne"],["network","Networks and political contacts","Réseaux et contacts politiques"],["why","Why they care","Pourquoi la campagne l'intéresse"],["note","What we could ask, and notes","Ce qu'on pourrait lui demander, notes"]];
 let view="orgs",P=null,pq="",pedit=null,perr="",loading=false;
 async function loadPeople(){
@@ -566,8 +574,8 @@ document.addEventListener("click",async e=>{
 });
 document.addEventListener("change",e=>{if(e.target.id==="newType"&&e.target.value==="person"){view="people";pedit={name:$("#newName").value.trim()};render()}});
 document.addEventListener("change",async e=>{
- if(e.target.dataset.pst){const p=P.find(x=>x.id===e.target.dataset.pst);if(!p)return;const {id,...rest}=p,data={...rest,status:e.target.value};
-  try{await api("/rest/v1/people",{method:"POST",headers:{Prefer:"resolution=merge-duplicates"},body:JSON.stringify([{campaign_id:CID,id,data,updated_at:new Date().toISOString()}])});p.status=data.status}catch(_){alert(L("Not saved","Non enregistré"))}
+ if(e.target.dataset.pst){const p=P.find(x=>x.id===e.target.dataset.pst);if(!p)return;const {id,...rest}=p,data={...rest,status:e.target.value,next:PSEQ.includes(e.target.value)?addDays(today(),7):""};
+  try{await api("/rest/v1/people",{method:"POST",headers:{Prefer:"resolution=merge-duplicates"},body:JSON.stringify([{campaign_id:CID,id,data,updated_at:new Date().toISOString()}])});p.status=data.status;p.next=data.next}catch(_){alert(L("Not saved","Non enregistré"))}
   render();return}
  const org=e.target.dataset.linkadd,p=org&&P.find(x=>x.id===e.target.value);if(!p)return;
  const {id,...rest}=p,data={...rest,links:[...(p.links||[]),{org,role:"",key:false}]};
@@ -695,6 +703,33 @@ document.addEventListener("submit",e=>{
 document.addEventListener("change",e=>{const k=e.target.dataset&&e.target.dataset.todo;if(!k||!session)return;S.tasks[k]=true;if(k.startsWith("m:"))S.tasks.todos=(S.tasks.todos||[]).filter(m=>"m:"+m.id!==k);save();render()});
 document.addEventListener("click",e=>{const a=e.target.closest("a[data-open]");if(a)e.preventDefault()},true);
 render();load();
+
+// Follow-up panel for individuals: derived from their status, ticking moves them to the next step.
+const PSEQ=["contacted","followup","followup2"],PNEXT={new:"contacted",contacted:"followup",followup:"followup2",followup2:"followup3"};
+function ptodos(){
+ return (P||[]).filter(p=>{const st=p.status||"new";return st==="new"||(PSEQ.includes(st)&&(!p.next||p.next<=today()))}).map(p=>{const st=p.status||"new";
+  const lab=st==="new"?L("Contact ","Contacter ")+p.name:L("Follow up ","Relancer ")+p.name+" ("+L(...PSTATUS[PNEXT[st]]).toLowerCase()+")";
+  return{id:p.id,t:lab,d:p.next||""}}).sort((a,b)=>(a.d||"0").localeCompare(b.d||"0"));
+}
+function pTodoBox(){
+ const list=ptodos();
+ return`<aside class="card" style="position:sticky;top:8px"><h3 style="margin-top:0">${L("To do","À faire")} <span class="tag">${list.length}</span></h3><p class="mut" style="margin:0 0 6px">${L("Tick once the message is sent: the person moves to the next step and comes back in 7 days.","Cochez une fois le message envoyé : la personne passe à l'étape suivante et revient dans 7 jours.")}</p>${list.map(x=>`<label class="row" style="gap:8px;margin:6px 0;align-items:flex-start"><input type="checkbox" data-ptodo="${esc(x.id)}" style="width:auto;margin-top:3px"><span>${esc(x.t)}${x.d?`<br><span class="mut">${L("due","prévu")} ${esc(fdate(x.d))}</span>`:""}</span></label>`).join("")||`<p class="mut">${L("Nothing left to do.","Plus rien à faire.")}</p>`}</aside>`;
+}
+const find1=VIEW.find;
+VIEW.find=()=>view==="people"&&session&&P?`<div class="tsplit"><div>${find1()}</div>${pTodoBox()}</div>`:find1();
+document.addEventListener("change",async e=>{
+ const id=e.target.dataset&&e.target.dataset.ptodo;if(!id||!session)return;
+ const p=P.find(x=>x.id===id);if(!p)return;
+ const st=p.status||"new",ns=PNEXT[st];if(!ns)return;
+ const {id:_,...rest}=p,data={...rest,status:ns,next:PSEQ.includes(ns)?addDays(today(),7):""};
+ try{await api("/rest/v1/people",{method:"POST",headers:{Prefer:"resolution=merge-duplicates"},body:JSON.stringify([{campaign_id:CID,id,data,updated_at:new Date().toISOString()}])});p.status=ns;p.next=data.next}catch(_){alert(L("Not saved","Non enregistré"))}
+ render();
+});
+var _navKey=null,_popping=false;
+function navSync(){const k=tab+"|"+(sel||"")+"|"+view;if(k===_navKey)return;const st={tab,sel,view};
+ try{if(_navKey==null||_popping)history.replaceState(st,"");else history.pushState(st,"")}catch(_){}
+ _navKey=k}
+window.addEventListener("popstate",e=>{const st=e.state;if(!st)return;tab=st.tab;sel=st.sel;view=st.view;_popping=true;render();_popping=false;window.scrollTo(0,0)});
 </script>
 </body>
 </html>
