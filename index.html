@@ -445,7 +445,7 @@ document.addEventListener("click",e=>{
  else if(d.short){const o=byId(d.short);if(o.status==="found")o.status="shortlist";else if(o.status==="shortlist")o.status="found"}
  else if(d.warm){const o=byId(d.warm);o.warm=!o.warm}
  else if(t.id==="copy"){const a=$("#draft");a.select();navigator.clipboard?navigator.clipboard.writeText(a.value):document.execCommand("copy");t.textContent=L("Copied","Copié");return}
- else if(t.id==="sent"){const o=byId(sel);o.status=o.status==="contacted"?"followup":o.status==="followup"?"followup2":isFU(o.status)?"followup3":"contacted";o.next=addDays(today(),7);tab="track"}
+ else if(t.id==="sent"){const o=byId(sel);{const nx=o.status==="contacted"?"followup":o.status==="followup"?"followup2":isFU(o.status)?"followup3":"contacted";log("Message envoyé à "+o.name+" : statut « "+L(...STATUS[o.status])+" » → « "+L(...STATUS[nx])+" »",{t:"ostat",id:o.id,status:o.status,next:o.next||""})}o.status=o.status==="contacted"?"followup":o.status==="followup"?"followup2":isFU(o.status)?"followup3":"contacted";o.next=addDays(today(),7);tab="track"}
  else if(t.id==="addT"){const v=$("#newT").value.trim();if(!v)return;S.tasks.custom=[...custom(),{id:"c"+Date.now(),p:+$("#newP").value,t:v}]}
  else if(d.rm){S.tasks.custom=custom().filter(c=>c.id!==d.rm);delete S.tasks[d.rm]}
  else if(t.id==="csv")return csv();
@@ -470,10 +470,10 @@ document.addEventListener("change",e=>{
  else if(d.d){S.data[d.d]=d.d==="topics"?t.value:+t.value||0;if(d.d==="doors"){const m=S.data.mentions||{};topics().forEach(x=>{if(m[x.name]!==undefined)setMentions(x.name,m[x.name])})}}
  else if(d.b){S.brief[d.b]=t.value;if(d.b!=="date"&&d.b!=="theme"){save();return}}
  else if(d.o){byId(sel)[d.o]=t.value;if(d.o==="note"){save();return}}
- else if(d.st){const o=byId(d.st);o.status=t.value;if(t.value==="yes"||t.value==="no")o.next=""}
+ else if(d.st){const o=byId(d.st);log(o.name+" : statut « "+L(...STATUS[o.status])+" » → « "+L(...STATUS[t.value])+" »",{t:"ostat",id:o.id,status:o.status,next:o.next||""});o.status=t.value;if(t.value==="yes"||t.value==="no")o.next=""}
  else if(d.next)byId(d.next).next=t.value;
  else if(d.task!==undefined)S.tasks[d.task]=t.checked;
- else if(d.check){S.checks[d.check]=t.checked}
+ else if(d.check){log((t.checked?"a coché":"a décoché")+" dans la check-list : "+(t.closest("label,tr")||t.parentElement).textContent.trim().slice(0,90),{t:"check",k:d.check,v:!!S.checks[d.check]});S.checks[d.check]=t.checked}
  else if(d.r)S.recap[d.r]=d.r==="notes"?t.value:+t.value||0;
  else return;
  save();render();
@@ -575,7 +575,8 @@ document.addEventListener("click",async e=>{
 document.addEventListener("change",e=>{if(e.target.id==="newType"&&e.target.value==="person"){view="people";pedit={name:$("#newName").value.trim()};render()}});
 document.addEventListener("change",async e=>{
  if(e.target.dataset.pst){const p=P.find(x=>x.id===e.target.dataset.pst);if(!p)return;const {id,...rest}=p,data={...rest,status:e.target.value,next:PSEQ.includes(e.target.value)?addDays(today(),7):""};
-  try{await api("/rest/v1/people",{method:"POST",headers:{Prefer:"resolution=merge-duplicates"},body:JSON.stringify([{campaign_id:CID,id,data,updated_at:new Date().toISOString()}])});p.status=data.status;p.next=data.next}catch(_){alert(L("Not saved","Non enregistré"))}
+  const pv={t:"pstat",id,status:p.status||"new",next:p.next||""},prevL=L(...PSTATUS[p.status||"new"]);
+  try{await api("/rest/v1/people",{method:"POST",headers:{Prefer:"resolution=merge-duplicates"},body:JSON.stringify([{campaign_id:CID,id,data,updated_at:new Date().toISOString()}])});p.status=data.status;p.next=data.next;log(p.name+" : statut « "+prevL+" » → « "+L(...PSTATUS[data.status])+" »",pv)}catch(_){alert(L("Not saved","Non enregistré"))}
   render();return}
  const org=e.target.dataset.linkadd,p=org&&P.find(x=>x.id===e.target.value);if(!p)return;
  const {id,...rest}=p,data={...rest,links:[...(p.links||[]),{org,role:"",key:false}]};
@@ -694,13 +695,13 @@ function todoBox(){
  return`<aside class="card" style="position:sticky;top:8px"><h3 style="margin-top:0">${L("To do","À faire")} <span class="tag">${list.length}</span></h3>${list.map(x=>`<label class="row" style="gap:8px;margin:6px 0;align-items:flex-start"><input type="checkbox" data-todo="${esc(x.k)}" style="width:auto;margin-top:3px"><span>${x.id?`<button type="button" class="lk" data-open="${esc(x.id)}" style="text-align:left">${esc(x.t)}</button>`:esc(x.t)}${x.d?`<br><span class="mut">${L("due","prévu")} ${esc(fdate(x.d))}</span>`:""}</span></label>`).join("")||`<p class="mut">${L("Nothing left to do.","Plus rien à faire.")}</p>`}<form id="tform" style="margin-top:10px;border-top:1px solid #8884;padding-top:10px"><input name="t" required maxlength="120" placeholder="${L("Add a task","Ajouter une tâche")}" style="width:100%"><div class="row" style="margin-top:6px"><select name="org" style="width:auto;max-width:150px"><option value="">${L("No organisation","Sans structure")}</option>${S.orgs.filter(o=>o.about||o.status!=="found").map(o=>`<option value="${esc(o.id)}">${esc(o.name.slice(0,40))}</option>`).join("")}</select><input type="date" name="due" style="width:auto"><button class="pri">${L("Add","Ajouter")}</button></div></form></aside>`;
 }
 const track1=VIEW.track;
-VIEW.track=()=>`<div class="tsplit"><div>${track1()}</div>${todoBox()}</div>`;
+VIEW.track=()=>`<div class="tsplit"><div>${track1()}${journal()}</div>${todoBox()}</div>`;
 document.addEventListener("submit",e=>{
  if(e.target.id!=="tform"||!session)return;e.preventDefault();
  const f=new FormData(e.target),t=String(f.get("t")).trim();if(!t)return;
- S.tasks.todos=[...(S.tasks.todos||[]),{id:"t"+Date.now(),t,org:f.get("org")||"",due:f.get("due")||""}];save();render();
+ S.tasks.todos=[...(S.tasks.todos||[]),{id:"t"+Date.now(),t,org:f.get("org")||"",due:f.get("due")||""}];log("a ajouté la tâche : "+t,null);save();render();
 });
-document.addEventListener("change",e=>{const k=e.target.dataset&&e.target.dataset.todo;if(!k||!session)return;S.tasks[k]=true;if(k.startsWith("m:"))S.tasks.todos=(S.tasks.todos||[]).filter(m=>"m:"+m.id!==k);save();render()});
+document.addEventListener("change",e=>{const k=e.target.dataset&&e.target.dataset.todo;if(!k||!session)return;const it=todos().find(x=>x.k===k),man=k.startsWith("m:")?(S.tasks.todos||[]).find(m=>"m:"+m.id===k):null;S.tasks[k]=true;if(k.startsWith("m:"))S.tasks.todos=(S.tasks.todos||[]).filter(m=>"m:"+m.id!==k);log("a coché : "+(it?it.t:k),man?{t:"mtask",task:man,k}:{t:"task",k});save();render()});
 document.addEventListener("click",e=>{const a=e.target.closest("a[data-open]");if(a)e.preventDefault()},true);
 render();load();
 
@@ -722,8 +723,42 @@ document.addEventListener("change",async e=>{
  const p=P.find(x=>x.id===id);if(!p)return;
  const st=p.status||"new",ns=PNEXT[st];if(!ns)return;
  const {id:_,...rest}=p,data={...rest,status:ns,next:PSEQ.includes(ns)?addDays(today(),7):""};
- try{await api("/rest/v1/people",{method:"POST",headers:{Prefer:"resolution=merge-duplicates"},body:JSON.stringify([{campaign_id:CID,id,data,updated_at:new Date().toISOString()}])});p.status=ns;p.next=data.next}catch(_){alert(L("Not saved","Non enregistré"))}
+ const lab=ptodos().find(x=>x.id===id),pv={t:"pstat",id,status:st,next:p.next||""};
+ try{await api("/rest/v1/people",{method:"POST",headers:{Prefer:"resolution=merge-duplicates"},body:JSON.stringify([{campaign_id:CID,id,data,updated_at:new Date().toISOString()}])});p.status=ns;p.next=data.next;log("a coché : "+(lab?lab.t:p.name),pv)}catch(_){alert(L("Not saved","Non enregistré"))}
  render();
+});
+
+// Activity journal: who ticked or changed what, with an undo button. Team only.
+let A=null,aLoading=false;
+const whoAmI=()=>{const m=session&&session.user&&session.user.email||"";return m.split("@")[0].split(/[._-]/).filter(Boolean).map(x=>x[0].toUpperCase()+x.slice(1)).join(" ")||"?"};
+function log(text,undo){
+ if(!session)return;const id="a"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),row={id,campaign_id:CID,by:whoAmI(),text,undo:undo||null};
+ if(A)A.unshift({...row,at:new Date().toISOString()});
+ api("/rest/v1/activity",{method:"POST",body:JSON.stringify([row])}).catch(()=>{});
+}
+async function loadActivity(){
+ aLoading=true;
+ try{A=await api(`/rest/v1/activity?campaign_id=eq.${CID}&order=at.desc&limit=60`)}catch(e){A=[]}
+ aLoading=false;render();
+}
+function journal(){
+ if(!session){A=null;return""}
+ if(A===null){if(!aLoading)loadActivity();return`<div class="card"><h3 style="margin-top:0">${L("Activity journal","Journal d'activité")}</h3><p class="mut">${L("Loading…","Chargement…")}</p></div>`}
+ const fmt=x=>new Date(x).toLocaleString(lang==="fr"?"fr-FR":"en-GB",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"});
+ return`<div class="card"><h3 style="margin-top:0">${L("Activity journal","Journal d'activité")}</h3><p class="mut" style="margin:0 0 8px">${L("Who ticked or changed what, and when. Undo puts it back as it was.","Qui a coché ou modifié quoi, et quand. Annuler remet les choses comme avant.")}</p>${A.length?A.map(a=>`<p style="margin:6px 0;${a.undone_by?"opacity:.55":""}"><span class="mut">${esc(fmt(a.at))}</span> <b>${esc(a.by)}</b> ${a.undone_by?"<s>":""}${esc(a.text)}${a.undone_by?"</s> <span class="+"\"tag\""+">"+L("undone by ","annulé par ")+esc(a.undone_by)+"</span>":""}${a.undo&&!a.undone_by?` <button data-undo="${esc(a.id)}" style="padding:2px 8px">${L("Undo","Annuler")}</button>`:""}</p>`).join(""):`<p class="mut">${L("Nothing yet.","Rien pour l'instant.")}</p>`}</div>`;
+}
+document.addEventListener("click",async e=>{
+ const b=e.target.closest("[data-undo]");if(!b||!session||!A)return;
+ const a=A.find(x=>x.id===b.dataset.undo);if(!a||!a.undo||a.undone_by)return;const u=a.undo;
+ if(u.t==="task")delete S.tasks[u.k];
+ else if(u.t==="mtask"){delete S.tasks[u.k];S.tasks.todos=[...(S.tasks.todos||[]),u.task]}
+ else if(u.t==="check")S.checks[u.k]=u.v;
+ else if(u.t==="ostat"){const o=byId(u.id);if(o){o.status=u.status;o.next=u.next}}
+ else if(u.t==="pstat"){const p=(P||[]).find(x=>x.id===u.id);if(p){const {id,...rest}=p,data={...rest,status:u.status,next:u.next};
+   try{await api("/rest/v1/people",{method:"POST",headers:{Prefer:"resolution=merge-duplicates"},body:JSON.stringify([{campaign_id:CID,id,data,updated_at:new Date().toISOString()}])});p.status=u.status;p.next=u.next}catch(_){alert(L("Not saved","Non enregistré"));return}}}
+ const me=whoAmI();a.undone_by=me;
+ api(`/rest/v1/activity?id=eq.${encodeURIComponent(a.id)}`,{method:"PATCH",body:JSON.stringify({undone_by:me})}).catch(()=>{});
+ save();render();
 });
 var _navKey=null,_popping=false;
 function navSync(){const k=tab+"|"+(sel||"")+"|"+view;if(k===_navKey)return;const st={tab,sel,view};
