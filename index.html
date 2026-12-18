@@ -36,6 +36,27 @@ footer .lk{border:0;background:none;padding:0;font-size:11px;color:var(--mut);cu
 #print{display:none}@media print{body>*:not(#print){display:none!important}#print{display:block;font:12px Arial,sans-serif;color:#000}#print h1{font-size:18px}#print h3{font-size:13px;margin:10px 0 4px}}
 .tsplit{display:grid;grid-template-columns:1fr minmax(240px,320px);gap:12px;align-items:start}.tsplit>aside{order:2}@media(max-width:820px){.tsplit{grid-template-columns:1fr}.tsplit>aside{order:0;position:static!important}}
 tr.t3>td:first-child,.tag.t3{background:#17734a22}tr.t3{box-shadow:inset 4px 0 #17734a}tr.t2>td:first-child,.tag.t2{background:#d9770622}tr.t2{box-shadow:inset 4px 0 #d97706}tr.t1>td:first-child,.tag.t1{background:#b91c1c18}tr.t1{box-shadow:inset 4px 0 #b91c1c88}tr.t0{box-shadow:inset 4px 0 #8884}
+
+/* Colour coding: statuses, sections, scores, to-do kinds */
+:root{--c-found:#6b7280;--c-shortlist:#2563eb;--c-contacted:#0891b2;--c-followup:#d97706;--c-followup2:#ea580c;--c-followup3:#dc2626;--c-yes:#16a34a;--c-no:#7f1d1d;--c-new:#2563eb;--c-engaged:#16a34a}
+nav button{border-bottom:3px solid transparent}
+nav button[data-go=brief]{border-bottom-color:#2563eb}nav button[data-go=find]{border-bottom-color:#0891b2}nav button[data-go=value]{border-bottom-color:#7c3aed}nav button[data-go=track]{border-bottom-color:#d97706}nav button[data-go=day]{border-bottom-color:#16a34a}nav button[data-go=recap]{border-bottom-color:#6b7280}nav button[data-go=journal]{border-bottom-color:#db2777}
+h2{color:var(--acc)}
+[data-step],[data-v]{--c:var(--c-found)}
+[data-step=shortlist],[data-v=shortlist]{--c:var(--c-shortlist)}[data-step=contacted],[data-v=contacted]{--c:var(--c-contacted)}[data-step=followup],[data-v=followup]{--c:var(--c-followup)}[data-step=followup2],[data-v=followup2]{--c:var(--c-followup2)}[data-step=followup3],[data-v=followup3]{--c:var(--c-followup3)}[data-step=yes],[data-v=yes]{--c:var(--c-yes)}[data-step=no],[data-v=no]{--c:var(--c-no)}[data-v=new]{--c:var(--c-new)}[data-v=engaged]{--c:var(--c-engaged)}
+button[data-step]{border-color:var(--c);color:var(--c);background:color-mix(in srgb,var(--c) 10%,#fff)}button[data-step].pri{background:var(--c);color:#fff}
+select[data-v]{border:2px solid var(--c);background:color-mix(in srgb,var(--c) 12%,#fff);font-weight:600}
+.stile{border-left:4px solid var(--c);padding:2px 10px;background:color-mix(in srgb,var(--c) 8%,#fff);border-radius:4px;min-width:84px}.stile>div:first-child{color:var(--c)}
+.card:has(select[data-pst][data-v]){border-left:5px solid var(--c)}
+.h-give,.h-get,.h-ask,.h-plan,.h-how,.h-match,.h-key,.h-hist{padding-left:8px;border-left:4px solid var(--hc,#8884)}
+.h-give{--hc:#16a34a;color:#15803d}.h-get{--hc:#2563eb;color:#1d4ed8}.h-ask{--hc:#7c3aed;color:#6d28d9}.h-plan{--hc:#db2777;color:#be185d}.h-how{--hc:#d97706;color:#b45309}.h-match{--hc:#0891b2;color:#0e7490}.h-key{--hc:#dc2626;color:#b91c1c}.h-hist{--hc:#6b7280}
+.score.s-hi{color:#15803d;font-weight:700}.score.s-mid{color:#b45309;font-weight:700}.score.s-lo{color:#b91c1c;font-weight:700}
+li .lk,.jrow .lk{border:0;background:none;padding:0 6px;font-size:13px;color:var(--mut);cursor:pointer}li .lk:hover{color:var(--bad)}
+.todo .lk{border:0;background:none;padding:0;text-align:left;color:var(--ink);font:inherit;cursor:pointer}.todo .lk:hover{text-decoration:underline}
+.todo{flex-wrap:nowrap!important}.todo input[type=checkbox]{flex:none;width:auto!important;margin:3px 0 0!important}.todo>span{flex:1;min-width:0}
+.todo{padding:4px 8px;border-left:4px solid #8884;border-radius:4px;background:#8881}.todo[data-kind=c]{border-left-color:#2563eb;background:#2563eb12}.todo[data-kind=r]{border-left-color:#ea580c;background:#ea580c14}.todo[data-kind=m]{border-left-color:#7c3aed;background:#7c3aed12}
+aside.card{border-top:4px solid #d97706}
+.jrow{border-left:4px solid #8884;padding-left:8px}.jrow[data-kind=t]{border-left-color:#16a34a}.jrow[data-kind=s]{border-left-color:#2563eb}.jrow[data-kind=a]{border-left-color:#7c3aed}.jrow[data-kind=u]{border-left-color:#9ca3af}
 </style>
 </head>
 <body>
@@ -430,7 +451,7 @@ function render(){
  if(!session)document.querySelectorAll("#main [data-b],#main [data-o],#main [data-st],#main [data-next],#main [data-task],#main [data-todo],#main #tform input,#main #tform select,#main #tform button,#main [data-check],#main [data-r],#main [data-d],#main [data-mt],#main [data-mplus],#main [data-us],#main [data-need],#main [data-flag],#main [data-short],#main [data-warm],#main [data-del],#main [data-rm],#search,#add,#newName,#newType,#addB,#bl,#ba,#newT,#newP,#addT,#draft,#read,#sent,#regen,#mail").forEach(x=>x.disabled=true);
  $("#imp").parentElement.hidden=!session;
  status();
- navSync();
+ paint();navSync();
 }
 const byId=id=>S.orgs.find(o=>o.id===id);
 document.addEventListener("click",e=>{
@@ -620,10 +641,10 @@ function historyBlock(o){
  <input name="summary" placeholder="${L("What was said","Ce qui a été dit")}" required style="margin:6px 0;width:100%"><div class="row"><input name="next" placeholder="${L("Next action","Prochaine action")}" style="flex:1"><input type="date" name="due" style="width:auto"><button>${L("Add to history","Ajouter à l'historique")}</button></div></form>`;
 }
 function overview(){
- const count=Object.entries(STATUS).map(([k,v])=>[L(...v),S.orgs.filter(o=>o.status===k).length]);
+ const count=Object.entries(STATUS).map(([k,v])=>[L(...v),S.orgs.filter(o=>o.status===k).length,k]);
  const rows=topics().map(t=>{const fit=S.orgs.filter(o=>matches(o).some(m=>m.t.name===t.name)),live=fit.filter(o=>["shortlist","contacted","followup","yes"].includes(o.status));return{t,fit,live}}).sort((a,b)=>b.t.pct-a.t.pct);
  const late=session&&H?H.filter(h=>h.due&&h.due<=today()&&hOf(h.org)[0].id===h.id):[];
- return`<div class="card"><h2>${L("Overview","Vue d'ensemble")}</h2><div class="row" style="gap:24px">${count.map(([k,n])=>`<div><div style="font-size:24px;font-weight:600">${n}</div><div class="mut">${esc(k)}</div></div>`).join("")}</div>
+ return`<div class="card"><h2>${L("Overview","Vue d'ensemble")}</h2><div class="row" style="gap:24px">${count.map(([k,n,key])=>`<div class="stile" data-v="${key}"><div style="font-size:24px;font-weight:600">${n}</div><div class="mut">${esc(k)}</div></div>`).join("")}</div>
  
  <h3>${L("Programme coverage","Couverture du programme")}</h3><div class="wide"><table><tr><th>${L("Topic","Thème")}</th><th>${L("Households","Foyers")}</th><th>${L("Possible partners","Partenaires possibles")}</th><th>${L("Being approached","En cours d'approche")}</th></tr>${rows.map(r=>`<tr><td>${esc(r.t.name)}</td><td>${r.t.pct} %</td><td>${r.fit.length}</td><td>${r.live.length?r.live.map(o=>esc(o.name)).join(", "):`<span class="warn">${L("Nobody yet","Personne pour l'instant")}</span>`}</td></tr>`).join("")}</table></div></div>`;
 }
@@ -693,7 +714,7 @@ function todos(){
 }
 function todoBox(){
  const list=todos();
- return`<aside class="card" style="position:sticky;top:8px"><h3 style="margin-top:0">${L("To do","À faire")} <span class="tag">${list.length}</span></h3>${list.map(x=>`<label class="row" style="gap:8px;margin:6px 0;align-items:flex-start"><input type="checkbox" data-todo="${esc(x.k)}" style="width:auto;margin-top:3px"><span>${x.id?`<button type="button" class="lk" data-open="${esc(x.id)}" style="text-align:left">${esc(x.t)}</button>`:esc(x.t)}${x.d?`<br><span class="mut">${L("due","prévu")} ${esc(fdate(x.d))}</span>`:""}</span></label>`).join("")||`<p class="mut">${L("Nothing left to do.","Plus rien à faire.")}</p>`}<form id="tform" style="margin-top:10px;border-top:1px solid #8884;padding-top:10px"><input name="t" required maxlength="120" placeholder="${L("Add a task","Ajouter une tâche")}" style="width:100%"><div class="row" style="margin-top:6px"><select name="org" style="width:auto;max-width:150px"><option value="">${L("No organisation","Sans structure")}</option>${S.orgs.filter(o=>o.about||o.status!=="found").map(o=>`<option value="${esc(o.id)}">${esc(o.name.slice(0,40))}</option>`).join("")}</select><input type="date" name="due" style="width:auto"><button class="pri">${L("Add","Ajouter")}</button></div></form></aside>`;
+ return`<aside class="card" style="position:sticky;top:8px"><h3 style="margin-top:0">${L("To do","À faire")} <span class="tag">${list.length}</span></h3>${list.map(x=>`<label class="row todo" data-kind="${esc(x.k[0])}" style="gap:8px;margin:6px 0;align-items:flex-start"><input type="checkbox" data-todo="${esc(x.k)}" style="width:auto;margin-top:3px"><span>${x.id?`<button type="button" class="lk" data-open="${esc(x.id)}" style="text-align:left">${esc(x.t)}</button>`:esc(x.t)}${x.d?`<br><span class="mut">${L("due","prévu")} ${esc(fdate(x.d))}</span>`:""}</span></label>`).join("")||`<p class="mut">${L("Nothing left to do.","Plus rien à faire.")}</p>`}<form id="tform" style="margin-top:10px;border-top:1px solid #8884;padding-top:10px"><input name="t" required maxlength="120" placeholder="${L("Add a task","Ajouter une tâche")}" style="width:100%"><div class="row" style="margin-top:6px"><select name="org" style="width:auto;max-width:150px"><option value="">${L("No organisation","Sans structure")}</option>${S.orgs.filter(o=>o.about||o.status!=="found").map(o=>`<option value="${esc(o.id)}">${esc(o.name.slice(0,40))}</option>`).join("")}</select><input type="date" name="due" style="width:auto"><button class="pri">${L("Add","Ajouter")}</button></div></form></aside>`;
 }
 const track1=VIEW.track;
 VIEW.journal=()=>journal();
@@ -716,7 +737,7 @@ function ptodos(){
 }
 function pTodoBox(){
  const list=ptodos();
- return`<aside class="card" style="position:sticky;top:8px"><h3 style="margin-top:0">${L("To do","À faire")} <span class="tag">${list.length}</span></h3><p class="mut" style="margin:0 0 6px">${L("Tick once the message is sent: the person moves to the next step and comes back in 7 days.","Cochez une fois le message envoyé : la personne passe à l'étape suivante et revient dans 7 jours.")}</p>${list.map(x=>`<label class="row" style="gap:8px;margin:6px 0;align-items:flex-start"><input type="checkbox" data-ptodo="${esc(x.id)}" style="width:auto;margin-top:3px"><span>${esc(x.t)}${x.d?`<br><span class="mut">${L("due","prévu")} ${esc(fdate(x.d))}</span>`:""}</span></label>`).join("")||`<p class="mut">${L("Nothing left to do.","Plus rien à faire.")}</p>`}</aside>`;
+ return`<aside class="card" style="position:sticky;top:8px"><h3 style="margin-top:0">${L("To do","À faire")} <span class="tag">${list.length}</span></h3><p class="mut" style="margin:0 0 6px">${L("Tick once the message is sent: the person moves to the next step and comes back in 7 days.","Cochez une fois le message envoyé : la personne passe à l'étape suivante et revient dans 7 jours.")}</p>${list.map(x=>`<label class="row todo" data-kind="${x.t.startsWith("Contact")?"c":"r"}" style="gap:8px;margin:6px 0;align-items:flex-start"><input type="checkbox" data-ptodo="${esc(x.id)}" style="width:auto;margin-top:3px"><span>${esc(x.t)}${x.d?`<br><span class="mut">${L("due","prévu")} ${esc(fdate(x.d))}</span>`:""}</span></label>`).join("")||`<p class="mut">${L("Nothing left to do.","Plus rien à faire.")}</p>`}</aside>`;
 }
 const find1=VIEW.find;
 VIEW.find=()=>view==="people"&&session&&P?`<div class="tsplit"><div>${find1()}</div>${pTodoBox()}</div>`:find1();
@@ -747,7 +768,7 @@ function journal(){
  if(!session){A=null;return""}
  if(A===null){if(!aLoading)loadActivity();return`<div class="card"><h3 style="margin-top:0">${L("Activity journal","Journal d'activité")}</h3><p class="mut">${L("Loading…","Chargement…")}</p></div>`}
  const fmt=x=>new Date(x).toLocaleString(lang==="fr"?"fr-FR":"en-GB",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"});
- return`<div class="card"><h3 style="margin-top:0">${L("Activity journal","Journal d'activité")}</h3><p class="mut" style="margin:0 0 8px">${L("Who ticked or changed what, and when. Undo puts it back as it was.","Qui a coché ou modifié quoi, et quand. Annuler remet les choses comme avant.")}</p>${A.length?A.map(a=>`<p style="margin:6px 0;${a.undone_by?"opacity:.55":""}"><span class="mut">${esc(fmt(a.at))}</span> <b>${esc(a.by)}</b> ${a.undone_by?"<s>":""}${esc(a.text)}${a.undone_by?"</s> <span class="+"\"tag\""+">"+L("undone by ","annulé par ")+esc(a.undone_by)+"</span>":""}${a.undo&&!a.undone_by?` <button data-undo="${esc(a.id)}" style="padding:2px 8px">${L("Undo","Annuler")}</button>`:""}</p>`).join(""):`<p class="mut">${L("Nothing yet.","Rien pour l'instant.")}</p>`}</div>`;
+ return`<div class="card"><h3 style="margin-top:0">${L("Activity journal","Journal d'activité")}</h3><p class="mut" style="margin:0 0 8px">${L("Who ticked or changed what, and when. Undo puts it back as it was.","Qui a coché ou modifié quoi, et quand. Annuler remet les choses comme avant.")}</p>${A.length?A.map(a=>`<p class="jrow" data-kind="${a.undone_by?"u":/coché/.test(a.text)?"t":/statut/i.test(a.text)?"s":/ajout|ajouté/.test(a.text)?"a":"o"}" style="margin:6px 0;${a.undone_by?"opacity:.55":""}"><span class="mut">${esc(fmt(a.at))}</span> <b>${esc(a.by)}</b> ${a.undone_by?"<s>":""}${esc(a.text)}${a.undone_by?"</s> <span class="+"\"tag\""+">"+L("undone by ","annulé par ")+esc(a.undone_by)+"</span>":""}${a.undo&&!a.undone_by?` <button data-undo="${esc(a.id)}" style="padding:2px 8px">${L("Undo","Annuler")}</button>`:""}</p>`).join(""):`<p class="mut">${L("Nothing yet.","Rien pour l'instant.")}</p>`}</div>`;
 }
 document.addEventListener("click",async e=>{
  const b=e.target.closest("[data-undo]");if(!b||!session||!A)return;
@@ -791,7 +812,7 @@ function listBlock(o,k,title,comp,ed){
  const c=o.custom||{},mine=c[k]||[],hid=(c.hide||{})[k]||[],auto=comp.filter(x=>!hid.includes(x)),can=ed&&session;
  if(!can&&!mine.length&&!auto.length&&k==="plan")return"";
  const x=(a,v)=>can?` <button class="lk" ${a}="${k}|${esc(v)}" title="${L("Remove","Retirer")}">✕</button>`:"";
- return`<h3>${title}</h3><ul>${mine.map((v,i)=>`<li>${esc(v)}${x("data-lrm",i)}</li>`).join("")}${auto.map(v=>`<li>${esc(v)}${x("data-lhide",v)}</li>`).join("")||(mine.length?"":"<li>–</li>")}</ul>`
+ return`<h3 class="h-${k}">${title}</h3><ul>${mine.map((v,i)=>`<li>${esc(v)}${x("data-lrm",i)}</li>`).join("")}${auto.map(v=>`<li>${esc(v)}${x("data-lhide",v)}</li>`).join("")||(mine.length?"":"<li>–</li>")}</ul>`
  +(can?`<div class="row" style="margin:4px 0"><input data-lin="${k}" placeholder="${L("Add your own","Ajouter la vôtre")}" style="flex:1"><button data-ladd="${k}">${L("Add","Ajouter")}</button></div>${hid.length?`<button class="lk" data-lreset="${k}">${L("Restore the suggestions","Rétablir les suggestions")} (${hid.length})</button>`:""}`:"");
 }
 document.addEventListener("click",e=>{
@@ -804,6 +825,14 @@ document.addEventListener("click",e=>{
  save();render();
 });
 document.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.dataset&&e.target.dataset.lin){e.preventDefault();const b=document.querySelector(`[data-ladd="${e.target.dataset.lin}"]`);b&&b.click()}});
+
+const H3MAP=[[/^(how we match|ce qui nous rapproche)/i,"h-match"],[/^(key points|points cl)/i,"h-key"],[/^(history|historique)/i,"h-hist"],[/^(how to approach|comment les approcher)/i,"h-how"]];
+function paint(){
+ document.querySelectorAll("select[data-st],select[data-pst]").forEach(x=>x.dataset.v=x.value);
+ document.querySelectorAll("#main td.score").forEach(x=>{const n=parseInt(x.textContent);if(!isNaN(n))x.classList.add(n>=70?"s-hi":n>=40?"s-mid":"s-lo")});
+ document.querySelectorAll("#main h3").forEach(h=>{if([...h.classList].some(c=>c.startsWith("h-")))return;const m=H3MAP.find(([r])=>r.test(h.textContent.trim()));if(m)h.classList.add(m[1])});
+}
+document.addEventListener("change",e=>{if(e.target.matches&&e.target.matches("select[data-st],select[data-pst]"))e.target.dataset.v=e.target.value},true);
 var _navKey=null,_popping=false;
 function navSync(){const k=tab+"|"+(sel||"")+"|"+view;if(k===_navKey)return;const st={tab,sel,view};
  try{if(_navKey==null||_popping)history.replaceState(st,"");else history.pushState(st,"")}catch(_){}
