@@ -638,7 +638,7 @@ function issuesBlock(kind,id){
  if(iSess!==!!session){iSess=!!session;I=null}
  if(I===null){if(!iLoading)loadIssues();return`<div class="card"><h3 style="margin-top:0">${L("Problems raised","Problèmes soulevés")}</h3><p class="mut">${L("Loading…","Chargement…")}</p></div>`}
  const list=I.filter(x=>x.kind===kind&&x.subject_id===id),open=list.filter(x=>!x.resolved).length;
- return`<details class="card" style="margin-bottom:12px" ${open||kind==="person"?"open":""}><summary><b>${L("Problems raised","Problèmes soulevés")}</b> <span class="tag">${open}</span></summary>
+ return`<details class="card" style="margin-bottom:12px" ${open||kind!=="org"?"open":""}><summary><b>${kind==="general"?L("Problems raised by the team or by residents","Problèmes soulevés par l'équipe ou les habitants"):L("Problems raised","Problèmes soulevés")}</b> <span class="tag">${open}</span></summary>
  ${list.map(x=>`<p style="margin:8px 0;${x.resolved?"opacity:.55":""}"><span class="mut">${esc(fdate(x.created_at.slice(0,10)))}${x.author?", "+esc(x.author):""}</span><br>${esc(x.body)}${session?`<br><button class="lk" data-iresolve="${esc(x.id)}">${x.resolved?L("Reopen","Rouvrir"):L("Mark as handled","Marquer comme traité")}</button> <button class="lk" data-idel="${esc(x.id)}">${L("Delete","Supprimer")}</button>`:x.resolved?` <span class="mut">(${L("handled","traité")})</span>`:""}</p>`).join("")||`<p class="mut">${L("Nothing raised yet.","Rien n'a été signalé pour l'instant.")}</p>`}
  <form id="iform" data-kind="${kind}" data-id="${esc(id)}" style="margin-top:8px"><textarea name="body" maxlength="600" required placeholder="${L("What was raised, by whom, in what context (no personal data about voters)","Ce qui a été soulevé, par qui, dans quel contexte (aucune donnée personnelle sur des électeurs)")}" style="width:100%;min-height:60px"></textarea><div class="row" style="margin-top:6px"><input name="author" maxlength="60" placeholder="${L("Your name","Votre nom")}" style="width:auto"><button class="pri">${L("Add","Ajouter")}</button></div></form></details>`;
 }
@@ -656,6 +656,8 @@ document.addEventListener("click",async e=>{
 });
 const det1=detail;
 detail=o=>det1(o).replace('</aside><div class="card"><div class="grid">',`</aside><div class="card" style="padding-top:12px">${issuesBlock("org",o.id)}<div class="grid">`);
+const brief0=VIEW.brief;
+VIEW.brief=()=>brief0()+issuesBlock("general","");
 const pf0=personForm;
 personForm=()=>pf0()+(pedit&&pedit.id?issuesBlock("person",pedit.id):"");
 const pl0=peopleList;
