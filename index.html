@@ -363,7 +363,7 @@ function dateAlerts(){
 }
 function dl(name,text,type){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
 
-const TABS={brief:["1. Brief","1. Brief"],find:["2. Partners","2. Partenaires"],value:["3. Our campaign","3. Notre campagne"],track:["4. Outreach","4. Suivi"],day:["5. Meeting plan","5. Organisation"],recap:["6. Budget and recap","6. Budget et bilan"]};
+const TABS={brief:["1. Brief","1. Brief"],find:["2. Partners","2. Partenaires"],value:["3. Our campaign","3. Notre campagne"],track:["4. Outreach","4. Suivi"],day:["5. Meeting plan","5. Organisation"],recap:["6. Budget and recap","6. Budget et bilan"],journal:["7. Journal","7. Journal"]};
 const field=(k,label,type="text")=>`<label>${label}<input data-b="${k}" type="${type}" value="${esc(S.brief[k])}"></label>`;
 const opts=(obj,cur)=>Object.entries(obj).map(([k,v])=>`<option value="${k}" ${k===cur?"selected":""}>${esc(Array.isArray(v)?L(...v):L(v.en,v.fr))}</option>`).join("");
 const TYPES={association:["Association","Association"],business:["Business","Entreprise"],venue:["Venue","Lieu"],public:["Public body","Collectivité"],party:["Political party","Parti politique"],person:["Private person","Particulier"]};
@@ -421,8 +421,8 @@ function render(){
  document.documentElement.lang=lang;
  $("#sub").textContent=L("Municipal campaign","Campagne municipale");
  document.title=L("Renouveau pour Mouvaux, municipal campaign","Renouveau pour Mouvaux, campagne municipale");document.querySelectorAll("[data-lang]").forEach(x=>x.className=x.dataset.lang===lang?"pri":"");$("#impL").textContent=L("Import","Importer");
- if(!session&&tab==="recap")tab="brief";
- $("#nav").innerHTML=Object.entries(TABS).filter(([k])=>session||k!=="recap").map(([k,v])=>`<button data-go="${k}" class="${k===tab?"on":""}">${L(...v)}</button>`).join("");
+ if(!session&&(tab==="recap"||tab==="journal"))tab="brief";
+ $("#nav").innerHTML=Object.entries(TABS).filter(([k])=>session||(k!=="recap"&&k!=="journal")).map(([k,v])=>`<button data-go="${k}" class="${k===tab?"on":""}">${L(...v)}</button>`).join("");
  $("#exp").textContent=L("Export","Exporter");const who=$("#who");who.hidden=!session;if(!session)who.open=false;who.querySelector("summary").textContent=L("Signed in as Coline Eyssautier","Connectée en tant que Coline Eyssautier");who.querySelector("span").textContent=session?.user?.email||"";who.querySelector("button").textContent=L("Sign out","Déconnexion");$("#login").textContent=session?L("Sign out","Déconnexion"):L("Team access","Accès équipe");
  $("#main").innerHTML=!ready?`<div class="card">${sync==="offline"?L("The database could not be reached. Reload the page.","La base de données est inaccessible. Rechargez la page."):L("Loading the campaign…","Chargement de la campagne…")}</div>`:VIEW[tab]();
  // Visitors can browse and explore, only the signed-in team can change things.
@@ -695,7 +695,8 @@ function todoBox(){
  return`<aside class="card" style="position:sticky;top:8px"><h3 style="margin-top:0">${L("To do","À faire")} <span class="tag">${list.length}</span></h3>${list.map(x=>`<label class="row" style="gap:8px;margin:6px 0;align-items:flex-start"><input type="checkbox" data-todo="${esc(x.k)}" style="width:auto;margin-top:3px"><span>${x.id?`<button type="button" class="lk" data-open="${esc(x.id)}" style="text-align:left">${esc(x.t)}</button>`:esc(x.t)}${x.d?`<br><span class="mut">${L("due","prévu")} ${esc(fdate(x.d))}</span>`:""}</span></label>`).join("")||`<p class="mut">${L("Nothing left to do.","Plus rien à faire.")}</p>`}<form id="tform" style="margin-top:10px;border-top:1px solid #8884;padding-top:10px"><input name="t" required maxlength="120" placeholder="${L("Add a task","Ajouter une tâche")}" style="width:100%"><div class="row" style="margin-top:6px"><select name="org" style="width:auto;max-width:150px"><option value="">${L("No organisation","Sans structure")}</option>${S.orgs.filter(o=>o.about||o.status!=="found").map(o=>`<option value="${esc(o.id)}">${esc(o.name.slice(0,40))}</option>`).join("")}</select><input type="date" name="due" style="width:auto"><button class="pri">${L("Add","Ajouter")}</button></div></form></aside>`;
 }
 const track1=VIEW.track;
-VIEW.track=()=>`<div class="tsplit"><div>${track1()}${journal()}</div>${todoBox()}</div>`;
+VIEW.journal=()=>journal();
+VIEW.track=()=>`<div class="tsplit"><div>${track1()}</div>${todoBox()}</div>`;
 document.addEventListener("submit",e=>{
  if(e.target.id!=="tform"||!session)return;e.preventDefault();
  const f=new FormData(e.target),t=String(f.get("t")).trim();if(!t)return;
