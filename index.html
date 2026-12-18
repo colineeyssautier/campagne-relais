@@ -614,7 +614,7 @@ function overview(){
  const rows=topics().map(t=>{const fit=S.orgs.filter(o=>matches(o).some(m=>m.t.name===t.name)),live=fit.filter(o=>["shortlist","contacted","followup","yes"].includes(o.status));return{t,fit,live}}).sort((a,b)=>b.t.pct-a.t.pct);
  const late=session&&H?H.filter(h=>h.due&&h.due<=today()&&hOf(h.org)[0].id===h.id):[];
  return`<div class="card"><h2>${L("Overview","Vue d'ensemble")}</h2><div class="row" style="gap:24px">${count.map(([k,n])=>`<div><div style="font-size:24px;font-weight:600">${n}</div><div class="mut">${esc(k)}</div></div>`).join("")}</div>
- ${late.length?`<p class="warn">${L("Actions due","Actions à faire")} : ${late.map(h=>esc(orgName(h.org)+", "+h.next)).join(" ; ")}</p>`:""}
+ 
  <h3>${L("Programme coverage","Couverture du programme")}</h3><div class="wide"><table><tr><th>${L("Topic","Thème")}</th><th>${L("Households","Foyers")}</th><th>${L("Possible partners","Partenaires possibles")}</th><th>${L("Being approached","En cours d'approche")}</th></tr>${rows.map(r=>`<tr><td>${esc(r.t.name)}</td><td>${r.t.pct} %</td><td>${r.fit.length}</td><td>${r.live.length?r.live.map(o=>esc(o.name)).join(", "):`<span class="warn">${L("Nobody yet","Personne pour l'instant")}</span>`}</td></tr>`).join("")}</table></div></div>`;
 }
 function printSheet(o){
