@@ -422,6 +422,7 @@ function render(){
  $("#sub").textContent=L("Municipal campaign","Campagne municipale");
  document.title=L("Renouveau pour Mouvaux, municipal campaign","Renouveau pour Mouvaux, campagne municipale");document.querySelectorAll("[data-lang]").forEach(x=>x.className=x.dataset.lang===lang?"pri":"");$("#impL").textContent=L("Import","Importer");
  if(!session&&(tab==="recap"||tab==="journal"))tab="brief";
+ if(tab!=="journal")A=null;
  $("#nav").innerHTML=Object.entries(TABS).filter(([k])=>session||(k!=="recap"&&k!=="journal")).map(([k,v])=>`<button data-go="${k}" class="${k===tab?"on":""}">${L(...v)}</button>`).join("");
  $("#exp").textContent=L("Export","Exporter");const who=$("#who");who.hidden=!session;if(!session)who.open=false;who.querySelector("summary").textContent=L("Signed in as Coline Eyssautier","Connectée en tant que Coline Eyssautier");who.querySelector("span").textContent=session?.user?.email||"";who.querySelector("button").textContent=L("Sign out","Déconnexion");$("#login").textContent=session?L("Sign out","Déconnexion"):L("Team access","Accès équipe");
  $("#main").innerHTML=!ready?`<div class="card">${sync==="offline"?L("The database could not be reached. Reload the page.","La base de données est inaccessible. Rechargez la page."):L("Loading the campaign…","Chargement de la campagne…")}</div>`:VIEW[tab]();
@@ -730,7 +731,7 @@ document.addEventListener("change",async e=>{
 });
 
 // Activity journal: who ticked or changed what, with an undo button. Team only.
-let A=null,aLoading=false;
+var A=null,aLoading=false;
 const whoAmI=()=>{const m=session&&session.user&&session.user.email||"";return m.split("@")[0].split(/[._-]/).filter(Boolean).map(x=>x[0].toUpperCase()+x.slice(1)).join(" ")||"?"};
 function log(text,undo){
  if(!session)return;const id="a"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),row={id,campaign_id:CID,by:whoAmI(),text,undo:undo||null};
