@@ -35,6 +35,7 @@ footer .lk{border:0;background:none;padding:0;font-size:11px;color:var(--mut);cu
 #main tr:has([data-open]){cursor:pointer}#main tr:has([data-open]):hover{background:#8881}
 #print{display:none}@media print{body>*:not(#print){display:none!important}#print{display:block;font:12px Arial,sans-serif;color:#000}#print h1{font-size:18px}#print h3{font-size:13px;margin:10px 0 4px}}
 .tsplit{display:grid;grid-template-columns:1fr minmax(240px,320px);gap:12px;align-items:start}.tsplit>aside{order:2}@media(max-width:820px){.tsplit{grid-template-columns:1fr}.tsplit>aside{order:0;position:static!important}}
+tr.t3>td:first-child,.tag.t3{background:#17734a22}tr.t3{box-shadow:inset 4px 0 #17734a}tr.t2>td:first-child,.tag.t2{background:#d9770622}tr.t2{box-shadow:inset 4px 0 #d97706}tr.t1>td:first-child,.tag.t1{background:#b91c1c18}tr.t1{box-shadow:inset 4px 0 #b91c1c88}tr.t0{box-shadow:inset 4px 0 #8884}
 </style>
 </head>
 <body>
@@ -189,16 +190,25 @@ function legal(org,offer){
 /* Matching: what the campaign stands for and brings, against what each organisation does. Fixed rules, no AI, no boxes to tick. */
 const NEEDS={voice:["Be heard on their topic","Être entendue sur son sujet"],visibility:["Make their work known","Faire connaître son action"],info:["Get clear answers","Obtenir des réponses claires"],members:["Meet residents or volunteers","Rencontrer des habitants ou des bénévoles"],revenue:["Paid business","Un chiffre d'affaires"]};
 const NAF_WORDS={"56.":"cafe restaurant commerce","47.":"commerce","95.29":"reparation artisan","85.":"education enfant","38.":"dechet recyclage","01.":"jardin nature"};
-function topics(){return S.data.topics.split("\n").map(l=>{const [name,pct,keys,pledge,friction]=l.split("|").map(x=>(x||"").trim());const words=v=>(v||"").split(",").map(k=>norm(k.trim())).filter(Boolean);return{name,pct:+pct||0,rawKeys:keys||"",keys:words(keys),pledge:pledge||"",rawFriction:friction||"",friction:words(friction)}}).filter(t=>t.name)}
+let _tk="",_tv=[];
+function topics(){if(S.data.topics===_tk)return _tv;_tk=S.data.topics;return _tv=topics0()}
+function topics0(){return S.data.topics.split("\n").map(l=>{const [name,pct,keys,pledge,friction]=l.split("|").map(x=>(x||"").trim());const words=v=>(v||"").split(",").map(k=>norm(k.trim())).filter(Boolean);return{name,pct:+pct||0,rawKeys:keys||"",keys:words(keys),pledge:pledge||"",rawFriction:friction||"",friction:words(friction)}}).filter(t=>t.name)}
 const has=(text,k)=>new RegExp("\\b"+k.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")).test(text);
 function profile(o){return norm([o.name,o.about,...Object.entries(NAF_WORDS).filter(([p])=>(o.naf||"").startsWith(p)).map(x=>x[1])].join(" "))}
-function matches(o){
- const text=profile(o),name=norm(o.name);
- return topics().map(t=>{const hits=t.keys.filter(k=>has(text,k));return{t,hits,strength:hits.length>=2||hits.some(k=>has(name,k))?2:hits.length?1:0}}).filter(m=>m.strength).sort((a,b)=>b.strength-a.strength||b.hits.length-a.hits.length||b.t.pct-a.t.pct);
+function matches0(o){
+ const text=profile(o),name=norm(o.name),own=norm(o.name+" "+(o.about||""));
+ return topics().map(t=>{const hits=t.keys.filter(k=>has(text,k)),generic=t.keys.includes("association");return{t,hits,strength:generic?(hits.length?1:0):hits.filter(k=>has(own,k)).length>=2||hits.some(k=>has(name,k))?2:hits.length?1:0}}).filter(m=>m.strength).sort((a,b)=>b.strength-a.strength||b.hits.length-a.hits.length||b.t.pct-a.t.pct);
 }
+/* When no keyword is shared, the shared ground is the general one for this kind of actor, labelled as such. */
+function generalTopic(o){
+ const T=topics();if(!T.length)return null;
+ const want=({association:["association","quartier","habitants"],business:["commerc","artisan"],venue:["commerc","culture"],public:["habitants","concertation"],party:["habitants"],person:["habitants","quartier"]})[o.type]||["habitants"];
+ return T.find(t=>t.keys.some(k=>want.includes(k)))||[...T].sort((a,b)=>b.pct-a.pct)[0];
+}
+function matches(o){const m=matches0(o);if(m.length)return m;const t=generalTopic(o);return t?[{t,hits:[],strength:1,general:true}]:[]}
 const match=o=>matches(o)[0];
 const frictions=o=>topics().filter(t=>t.friction.some(k=>has(profile(o),k)));
-const STRENGTH=m=>!m?L("No common ground found","Aucun point commun trouvé"):m.strength===2?L("Strong","Forte"):L("Partial","Partielle");
+const STRENGTH=m=>!m?L("No common ground found","Aucun point commun trouvé"):m.general?L("General link","Lien général"):m.strength===2?L("Strong","Forte"):L("Partial","Partielle");
 const needsOf=o=>{const n=new Set(({association:["voice","visibility","members"],business:["revenue","info"],venue:["revenue","visibility"],public:["info"],party:["voice","visibility"],person:["voice","info"]})[o.type]);if(match(o))n.add("voice");if(frictions(o).length)n.add("info");return[...n]};
 const neutralOf=o=>o.type==="association"||o.type==="public";
 // What we bring, read from the campaign's own data.
@@ -215,7 +225,7 @@ function offersFor(o){
 function usefulness(o){
  const n=needsOf(o),m=match(o),fr=frictions(o),got=n.filter(x=>offersFor(o).some(f=>f.covers.includes(x))),why=[];let v=0;
  const add=(p,en,f)=>{if(p){v+=p;why.push((p>0?"+":"")+p+" "+L(en,f))}};
- if(m)add(m.strength===2?40:25,"our positions meet their work","nos positions rejoignent leur action");
+ if(m)add(m.general?10:m.strength===2?40:25,m.general?"general link with our programme":"our positions meet their work",m.general?"lien général avec notre programme":"nos positions rejoignent leur action");
  if(n.length)add(Math.round(40*got.length/n.length),`we answer ${got.length} of ${n.length} needs`,`nous répondons à ${got.length} besoin(s) sur ${n.length}`);
  if(m)add(Math.min(20,Math.round(m.t.pct/2)),"residents care about this topic","le sujet compte pour les habitants");
  if(fr.length)add(-15,"one of our positions may worry them","une de nos positions peut les inquiéter");
@@ -245,12 +255,12 @@ function negotiation(o){
  if(ms.length||fr.length)give.push(L("work session with the candidate","temps de travail avec le candidat"));
  if(S.data.turnout&&(n.includes("visibility")||n.includes("members")))give.push(L("contact with residents","contact avec les habitants"));
  if(o.ask==="room_paid")give.push(L("paid booking","location payée"));
- const points=[[L("Angle","Angle"),fr.length?L("listen before proposing","écouter avant de proposer"):ms.length?L("start from the shared topic","partir du sujet commun"):L("open invitation, no political pitch","invitation ouverte, sans argumentaire politique")]];
+ const points=[[L("Angle","Angle"),fr.length?L("listen before proposing","écouter avant de proposer"):ms.length&&ms[0].general?L("introduce the campaign and ask about their needs","se présenter et demander leurs besoins"):ms.length?L("start from the shared topic","partir du sujet commun"):L("open invitation, no political pitch","invitation ouverte, sans argumentaire politique")]];
  if(fr.length)points.push([L("Sensitive","Point sensible"),fr.map(t=>t.name).join(", ")]);
  if(neutralOf(o))points.push([L("Neutrality","Neutralité"),L("coming is not an endorsement","venir n'est pas un soutien")]);
  if(o.warm)points.push([L("Contact","Contact"),L("already known","déjà établi")]);
  if(alt)points.push([L("Plan B","Plan B"),alt.name]);
- return`${hint}<h3>${L("Topics that matter to them","Thématiques qui les intéressent")}</h3>${ms.length?ms.map(m=>`<p style="margin:6px 0"><b>${esc(m.t.name)}</b> <span class="tag">${STRENGTH(m)}</span><br><span class="mut">${L("Our position","Notre position")} : ${esc(m.t.pledge)}<br>${L("Link with their work","Lien avec leur action")} : ${esc(m.hits.join(", "))}. ${L("Households","Foyers")} : ${m.t.pct} %</span></p>`).join(""):`<p class="mut">${L("No shared topic found.","Aucun sujet commun trouvé.")}</p>`}
+ return`${hint}<h3>${L("Topics that matter to them","Thématiques qui les intéressent")}</h3>${ms.length?ms.map(m=>`<p style="margin:6px 0"><b>${esc(m.t.name)}</b> <span class="tag">${STRENGTH(m)}</span><br><span class="mut">${L("Our position","Notre position")} : ${esc(m.t.pledge)}<br>${m.general?L("No keyword in common: general link for this kind of organisation. Add a description of what they do for a closer match.","Aucun mot en commun : lien général pour ce type de structure. Décrivez leur action pour un rapprochement plus précis.")+" ":L("Link with their work","Lien avec leur action")+" : "+esc(m.hits.join(", "))+". "}${m.general?"":L("Households","Foyers")+" : "+m.t.pct+" %"}</span></p>`).join(""):`<p class="mut">${L("No shared topic found.","Aucun sujet commun trouvé.")}</p>`}
  <h3>${L("Key points","Points clés")}</h3><ul>${points.slice(0,5).map(([k,v])=>`<li><b>${esc(k)}</b> : ${esc(v)}</li>`).join("")}</ul>
  <p><b>${L("Usefulness to them","Utilité pour eux")} ${u.n}/100, ${L("our position","notre position")} ${lv.n===null?"–":lv.n+"/100"}</b></p>
  <details class="mut"><summary>${L("How are these scores computed?","Comment sont calculés ces scores ?")}</summary>${u.why.map(esc).join("<br>")}<br><br>${lv.why.map(esc).join("<br>")}</details>`;
@@ -277,15 +287,15 @@ function draft(o){
  const give=offersFor(o).map(f=>f.fr).filter(Boolean).slice(0,2).join(" et ");
  const asks={attend:"Nous serions heureux de vous y accueillir et d'entendre votre point de vue.",room_paid:"Nous cherchons un lieu et souhaiterions recevoir votre devis, au tarif que vous pratiquez habituellement."};
  const ask=asks[o.ask]||(o.ask==="room_free"&&o.type==="public"?"Pourriez-vous nous indiquer les conditions de mise à disposition d'une salle, telles qu'elles s'appliquent à tous les candidats ?":asks.attend);
- const m=match(o),fact=m&&S.data.doors?` Lors de notre porte-à-porte, le sujet « ${m.t.name} » a été cité par ${m.t.pct} % des ${S.data.doors} foyers rencontrés.`:"";
- const stand=m&&m.strength===2?` Notre liste défend ce projet : ${m.t.pledge.toLowerCase()}.`:"";
+ const m=match(o),fact=m&&!m.general&&S.data.doors?` Lors de notre porte-à-porte, le sujet « ${m.t.name} » a été cité par ${m.t.pct} % des ${S.data.doors} foyers rencontrés.`:"";
+ const stand=m&&!m.general&&m.strength===2?` Notre liste défend ce projet : ${m.t.pledge.toLowerCase()}.`:"";
  return`Objet : Rencontre sur le thème ${topic} à ${b.commune||"[commune]"}
 
 Bonjour${(k=>k?" "+k.name.split(" ")[0]:"")(typeof keyContact==="function"&&keyContact(o))},
 
 Je vous écris au nom de ${b.campaign||"[nom de la campagne]"}. Nous organisons le ${d}${b.place?" ("+b.place+")":""} une rencontre ouverte sur le thème ${topic}.
 
-Votre action auprès des habitants nous semble en lien direct avec ce sujet.${fact}${stand} ${ask}${give?" De notre côté, nous pouvons vous proposer "+give+".":""}
+${m&&!m.general?"Votre action auprès des habitants nous semble en lien direct avec ce sujet.":"Votre rôle auprès des habitants de la commune nous semble important pour ce sujet."}${fact}${stand} ${ask}${give?" De notre côté, nous pouvons vous proposer "+give+".":""}
 
 Seriez-vous disponible pour un échange de quinze minutes dans les prochains jours ?
 
@@ -353,7 +363,8 @@ const field=(k,label,type="text")=>`<label>${label}<input data-b="${k}" type="${
 const opts=(obj,cur)=>Object.entries(obj).map(([k,v])=>`<option value="${k}" ${k===cur?"selected":""}>${esc(Array.isArray(v)?L(...v):L(v.en,v.fr))}</option>`).join("");
 const TYPES={association:["Association","Association"],business:["Business","Entreprise"],venue:["Venue","Lieu"],public:["Public body","Collectivité"],party:["Political party","Parti politique"],person:["Private person","Particulier"]};
 const box=(lv,t)=>`<div class="box ${lv}">${esc(t)}</div>`;
-const sorted=()=>[...S.orgs].sort((a,b)=>score(b).n-score(a).n);
+const tier=o=>{const m=match(o);return !m?0:m.general?1:m.strength===2?3:2};
+const sorted=()=>S.orgs.map(o=>({o,k:[tier(o),usefulness(o).n,score(o).n]})).sort((a,b)=>b.k[0]-a.k[0]||b.k[1]-a.k[1]||b.k[2]-a.k[2]).map(x=>x.o);
 
 // What can be asked of this organisation: all options at once, the law only on demand.
 function asks(o){
@@ -385,8 +396,8 @@ const VIEW={
  find:()=>`<div class="card"><div class="row"><button class="pri" id="search">${L("Search the public register","Chercher dans le registre public")}</button>
  <input id="newName" placeholder="${L("Add an organisation by hand","Ajouter une structure à la main")}"><select id="newType">${opts(TYPES,"association")}</select><button id="add">${L("Add","Ajouter")}</button><button id="csv">${L("Export for a CRM (.csv)","Exporter vers un CRM (.csv)")}</button></div>
  <p class="mut">${esc(msg)}</p></div>${sel&&S.orgs.find(o=>o.id===sel)?detail(S.orgs.find(o=>o.id===sel)):""}
- <div class="card wide"><table><tr><th>${L("For us","Pour nous")}</th><th>${L("For them","Pour eux")}</th><th>${L("Position","Position")}</th><th>${L("Organisation","Structure")}</th><th>${L("Why","Pourquoi")}</th><th></th></tr>
- ${sorted().sort((a,b)=>!!b.about-!!a.about).slice(0,80).map(o=>{const s=score(o);return`<tr><td class="score">${s.n}</td><td class="score">${usefulness(o).n}</td><td class="score">${leverage(o).n??"–"}</td><td>${esc(o.name)}${session&&P&&P.some(p=>linksTo(p,o.id))?` <span class="tag">${P.filter(p=>linksTo(p,o.id)).length} contact(s)</span>`:""}<div class="mut">${esc(L(...TYPES[o.type]))} · ${esc(o.address)}${o.dist!=null?" · "+o.dist.toFixed(1)+" km":""}</div></td><td class="mut">${s.why.map(esc).join("<br>")}</td><td><div class="row"><button data-open="${esc(o.id)}">${L("Open","Ouvrir")}</button><button data-short="${esc(o.id)}">${o.status==="found"?L("Keep","Retenir"):esc(L(...STATUS[o.status]))}</button><button data-warm="${esc(o.id)}" title="${L("We already know them","On les connaît déjà")}">${o.warm?"★":"☆"}</button></div></td></tr>`}).join("")||`<tr><td colspan="6" class="mut">${L("Nothing yet. Search the register or add one by hand.","Rien pour l'instant. Cherchez dans le registre ou ajoutez à la main.")}</td></tr>`}</table></div>`,
+ <div class="card wide"><p class="mut" style="margin:0 0 8px"><span class="tag t3">${L("Strong","Fort")}</span> <span class="tag t2">${L("Medium","Moyen")}</span> <span class="tag t1">${L("Weak, general link only","Faible, lien général seulement")}</span> ${L("Sorted from the strongest common ground to the weakest.","Classées du plus fort point commun au plus faible.")}</p><table><tr><th>${L("For us","Pour nous")}</th><th>${L("For them","Pour eux")}</th><th>${L("Position","Position")}</th><th>${L("Organisation","Structure")}</th><th>${L("Why","Pourquoi")}</th><th></th></tr>
+ ${sorted().slice(0,80).map(o=>{const s=score(o);return`<tr class="t${tier(o)}"><td class="score">${s.n}</td><td class="score">${usefulness(o).n}</td><td class="score">${leverage(o).n??"–"}</td><td>${esc(o.name)}${session&&P&&P.some(p=>linksTo(p,o.id))?` <span class="tag">${P.filter(p=>linksTo(p,o.id)).length} contact(s)</span>`:""}<div class="mut">${esc(L(...TYPES[o.type]))} · ${esc(o.address)}${o.dist!=null?" · "+o.dist.toFixed(1)+" km":""}</div></td><td class="mut">${s.why.map(esc).join("<br>")}</td><td><div class="row"><button data-open="${esc(o.id)}">${L("Open","Ouvrir")}</button><button data-short="${esc(o.id)}">${o.status==="found"?L("Keep","Retenir"):esc(L(...STATUS[o.status]))}</button><button data-warm="${esc(o.id)}" title="${L("We already know them","On les connaît déjà")}">${o.warm?"★":"☆"}</button></div></td></tr>`}).join("")||`<tr><td colspan="6" class="mut">${L("Nothing yet. Search the register or add one by hand.","Rien pour l'instant. Cherchez dans le registre ou ajoutez à la main.")}</td></tr>`}</table></div>`,
  value:analysis,
  track:()=>{const act=S.orgs.filter(o=>o.status!=="found");const due=act.filter(o=>o.next&&o.next<=today()&&isFU(o.status));const n=k=>act.filter(o=>o.status===k).length;
   return`<div class="card"><h2>${L("Pipeline","Suivi")}</h2>${due.length?box("warn",L("Follow up today: ","À relancer aujourd'hui : ")+due.map(o=>o.name).join(", ")):""}</div>
@@ -527,7 +538,7 @@ function approach(o){
 function theyBring(o){
  const m=match(o),list=[],ok=k=>legal(o,k).level;
  if(ok("attend")!=="bad")list.push(L("Their presence or a talk at our event","Leur présence ou une prise de parole à notre événement"));
- if(m)list.push(L(`Field knowledge on "${m.t.name}"`,`Leur connaissance du terrain sur « ${m.t.name} »`));
+ if(m&&!m.general)list.push(L(`Field knowledge on "${m.t.name}"`,`Leur connaissance du terrain sur « ${m.t.name} »`));
  if((o.type==="venue"||o.type==="public"||o.type==="business")&&ok("room_paid")!=="bad")list.push(L("A venue, paid at the usual price","Un lieu, payé au tarif habituel"));
  if(ok("relay")!=="bad")list.push(L("Relaying the invitation (check the rules first)","Le relais de l'invitation (règles à vérifier avant)"));
  (P||[]).filter(p=>linksTo(p,o.id)).forEach(p=>list.push(L("A link through ","Un lien par ")+p.name+(linksTo(p,o.id).role?" ("+linksTo(p,o.id).role+")":"")));
