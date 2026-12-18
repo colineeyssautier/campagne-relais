@@ -84,7 +84,7 @@ async function load(){
   const k=c[0];ver=k.updated_at;S=fresh();
   Object.assign(S,{brief:{...S.brief,...k.brief},budget:k.budget||[],checks:k.checks,tasks:k.tasks,recap:{...S.recap,...k.recap},demo:k.is_fictional});
   S.data={...S.data,...k.field_data,topics:tp.map(t=>[t.name,+t.household_pct,t.keywords,t.pledge,t.friction].join(" | ")).join("\n")};
-  S.orgs=o.map(x=>({id:x.id,name:x.name,type:x.type,naf:x.naf,address:x.address,dist:x.distance_km===null?null:+x.distance_km,status:x.status,warm:x.warm,ask:x.ask,next:x.next_date,note:x.note,about:x.about,source:x.source,msg:x.message??undefined,msgF:x.follow_message??undefined}));
+  S.orgs=o.map(x=>({id:x.id,name:x.name,type:x.type,naf:x.naf,address:x.address,dist:x.distance_km===null?null:+x.distance_km,status:x.status,warm:x.warm,ask:x.ask,next:x.next_date,note:x.note,about:x.about,source:x.source,msg:x.message??undefined,msgF:x.follow_message??undefined,custom:x.custom||{}}));
   ready=true;
  }catch(e){sync="offline"}
  render();
@@ -99,7 +99,7 @@ async function push(){
   await up("campaigns",[{id:CID,brief:S.brief,field_data:field,budget:S.budget,checks:S.checks,tasks:S.tasks,recap:S.recap,is_fictional:!!S.demo,updated_at:stamp}]);ver=stamp;
   await up("topics",tp.map((t,i)=>({campaign_id:CID,position:i,name:t.name,household_pct:t.pct,keywords:t.rawKeys,pledge:t.pledge,friction:t.rawFriction})));
   await api(`/rest/v1/topics?campaign_id=eq.${CID}&position=gte.${tp.length}`,{method:"DELETE"});
-  await up("organisations",S.orgs.map(o=>({campaign_id:CID,id:String(o.id),name:o.name,type:o.type,naf:o.naf||"",address:o.address||"",distance_km:o.dist,status:o.status,warm:!!o.warm,ask:o.ask,next_date:o.next||"",note:o.note||"",about:o.about||"",source:o.source||"",message:o.msg??null,follow_message:o.msgF??null})));
+  await up("organisations",S.orgs.map(o=>({campaign_id:CID,id:String(o.id),name:o.name,type:o.type,naf:o.naf||"",address:o.address||"",distance_km:o.dist,status:o.status,warm:!!o.warm,ask:o.ask,next_date:o.next||"",note:o.note||"",about:o.about||"",source:o.source||"",message:o.msg??null,follow_message:o.msgF??null,custom:o.custom||{}})));
   await api(`/rest/v1/organisations?campaign_id=eq.${CID}`+(ids?`&id=not.in.(${encodeURIComponent(ids)})`:""),{method:"DELETE"});
   sync="saved";
  }catch(e){if(sync!=="expired")sync="error"}
@@ -463,7 +463,7 @@ document.addEventListener("change",e=>{
  const t=e.target,d=t.dataset;
  if(t.id==="imp"){const f=t.files[0];if(!f)return;f.text().then(x=>{try{const j=JSON.parse(x);if(!j.brief||!Array.isArray(j.orgs))throw 0;
    // imported values are reduced to known keys and safe types
-   j.orgs=j.orgs.map(o=>({id:String(o.id),name:String(o.name),type:TYPES[o.type]?o.type:"business",naf:String(o.naf||""),address:String(o.address||""),dist:typeof o.dist==="number"?o.dist:null,status:STATUS[o.status]?o.status:"found",warm:!!o.warm,ask:OFFERS[o.ask]?o.ask:"attend",next:String(o.next||""),note:String(o.note||""),about:String(o.about||""),source:String(o.source||""),msg:typeof o.msg==="string"?o.msg:undefined,msgF:typeof o.msgF==="string"?o.msgF:undefined}));
+   j.orgs=j.orgs.map(o=>({id:String(o.id),name:String(o.name),type:TYPES[o.type]?o.type:"business",naf:String(o.naf||""),address:String(o.address||""),dist:typeof o.dist==="number"?o.dist:null,status:STATUS[o.status]?o.status:"found",warm:!!o.warm,ask:OFFERS[o.ask]?o.ask:"attend",next:String(o.next||""),note:String(o.note||""),about:String(o.about||""),source:String(o.source||""),custom:o.custom&&typeof o.custom==="object"?o.custom:{},msg:typeof o.msg==="string"?o.msg:undefined,msgF:typeof o.msgF==="string"?o.msgF:undefined}));
    const dd=j.data||{};j.data={doors:+dd.doors||0,meetings:+dd.meetings||0,turnout:+dd.turnout||0,volunteers:+dd.volunteers||0,topics:String(dd.topics||""),identity:String(dd.identity||""),source:String(dd.source||""),mentions:Object.fromEntries(Object.entries(dd.mentions||{}).map(([k,v])=>[String(k),Math.max(0,+v||0)]))};
    S=Object.assign(fresh(),j);if(!THEMES[S.brief.theme])S.brief.theme="environment";S.budget=(S.budget||[]).map(b=>({label:String(b.label),amount:+b.amount||0}));S.recap={attendance:+S.recap.attendance||0,volunteers:+S.recap.volunteers||0,notes:String(S.recap.notes||"")};save();render()}catch(_){alert(L("Invalid file","Fichier non valide"))}});return}
  if(t.id==="read"){$("#sent").disabled=!t.checked;return}
@@ -532,7 +532,7 @@ function contactsBlock(o){
 }
 const neg0=negotiation;
 const keyContact=o=>(P||[]).find(p=>(linksTo(p,o.id)||{}).key);
-function approach(o){
+function approach(o,ed=true){
  const k=keyContact(o),m=match(o),offers=offersFor(o),n=(P||[]).filter(p=>linksTo(p,o.id)).length;
  const steps=[
   [L("Who to contact","Qui contacter"),k?k.name+(linksTo(k,o.id).role?", "+linksTo(k,o.id).role:"")+(k.contact?" ("+k.contact+")":""):session?L("no key contact yet, add one","pas encore de contact clé, à ajouter"):L("visible to the signed-in team","visible par l'équipe connectée")],
@@ -541,7 +541,7 @@ function approach(o){
   [L("What we ask","Ce qu'on demande"),L(...OFFERS[o.ask])],
   [L("Follow-up","Relance"),L("7 days after sending","7 jours après l'envoi")]];
  return{how:`<h3>${L("How to approach them","Comment les approcher")}</h3><ol style="padding-left:18px">${steps.map(([a,b])=>`<li style="margin:4px 0"><b>${esc(a)}</b><br>${esc(b)}</li>`).join("")}</ol>
-`,give:`<h3>${L("What we can bring them","Ce qu'on peut leur apporter")}</h3>${offers.length?`<ul>${offers.map(f=>`<li>${esc(f.t)}</li>`).join("")}</ul>`:`<p class="mut">–</p>`}`,get:`<h3>${L("What they can bring us","Ce qu'ils peuvent nous apporter")}</h3><ul>${theyBring(o).map(x=>`<li>${esc(x)}</li>`).join("")||"<li>–</li>"}</ul>`};
+`+listBlock(o,"plan",L("Our own steps","Nos propres étapes"),[],ed),give:listBlock(o,"give",L("What we can bring them","Ce qu'on peut leur apporter"),offers.map(f=>f.t),ed),get:listBlock(o,"get",L("What they can bring us","Ce qu'ils peuvent nous apporter"),theyBring(o),ed)+listBlock(o,"ask",L("What we ask them","Ce qu'on leur demande"),[L(...OFFERS[o.ask])],ed)};
 }
 function theyBring(o){
  const m=match(o),list=[],ok=k=>legal(o,k).level;
@@ -629,7 +629,7 @@ function overview(){
 }
 function printSheet(o){
  let el=$("#print");if(!el){el=document.createElement("div");el.id="print";document.body.appendChild(el)}
- const a=approach(o),ks=(session&&P||[]).filter(p=>linksTo(p,o.id)),c=legal(o,o.ask),h=session?hOf(o.id).slice(0,3):[];
+ const a=approach(o,false),ks=(session&&P||[]).filter(p=>linksTo(p,o.id)),c=legal(o,o.ask),h=session?hOf(o.id).slice(0,3):[];
  el.innerHTML=`<h1>${esc(o.name)}</h1><p>${esc(o.about||"")}</p><p><b>${L("Contacts","Contacts")}</b> : ${ks.map(p=>esc(p.name+(linksTo(p,o.id).role?", "+linksTo(p,o.id).role:"")+(p.contact?" ("+p.contact+")":""))).join(" ; ")||"–"}</p>
  <h3>${L("How we match","Ce qui nous rapproche")}</h3><ul>${matches(o).slice(0,3).map(m=>`<li>${esc(m.t.name)} : ${esc(m.t.pledge)}</li>`).join("")||"<li>–</li>"}</ul>
  <p><b>${L("What we ask","Ce qu'on demande")}</b> : ${esc(L(...OFFERS[o.ask]))}${c.level==="ok"?"":` (${L("check the rules first","règles à vérifier avant")})`}</p>${a.give}${a.get}
@@ -784,6 +784,26 @@ document.addEventListener("click",e=>{
  addHistory(o.id,k==="yes"||k==="no"?"other":"mail","Statut : « "+STATUS[prev][1]+" » → « "+STATUS[k][1]+" »",o.next?"Relancer":"",o.next);
  save();render();
 });
+
+// Editable lists per organisation: our own items, plus the computed suggestions that can be removed.
+const cust=o=>{o.custom=o.custom||{};o.custom.hide=o.custom.hide||{};return o.custom};
+function listBlock(o,k,title,comp,ed){
+ const c=o.custom||{},mine=c[k]||[],hid=(c.hide||{})[k]||[],auto=comp.filter(x=>!hid.includes(x)),can=ed&&session;
+ if(!can&&!mine.length&&!auto.length&&k==="plan")return"";
+ const x=(a,v)=>can?` <button class="lk" ${a}="${k}|${esc(v)}" title="${L("Remove","Retirer")}">✕</button>`:"";
+ return`<h3>${title}</h3><ul>${mine.map((v,i)=>`<li>${esc(v)}${x("data-lrm",i)}</li>`).join("")}${auto.map(v=>`<li>${esc(v)}${x("data-lhide",v)}</li>`).join("")||(mine.length?"":"<li>–</li>")}</ul>`
+ +(can?`<div class="row" style="margin:4px 0"><input data-lin="${k}" placeholder="${L("Add your own","Ajouter la vôtre")}" style="flex:1"><button data-ladd="${k}">${L("Add","Ajouter")}</button></div>${hid.length?`<button class="lk" data-lreset="${k}">${L("Restore the suggestions","Rétablir les suggestions")} (${hid.length})</button>`:""}`:"");
+}
+document.addEventListener("click",e=>{
+ const b=e.target.closest("[data-ladd],[data-lrm],[data-lhide],[data-lreset]");if(!b||!session)return;
+ const o=byId(sel);if(!o)return;const c=cust(o),d=b.dataset;
+ if(d.ladd){const i=document.querySelector(`[data-lin="${d.ladd}"]`),v=i&&i.value.trim().slice(0,200);if(!v)return;(c[d.ladd]=c[d.ladd]||[]).push(v);log(o.name+" : ajout « "+v+" »",null)}
+ else if(d.lrm){const [k,i]=d.lrm.split("|");(c[k]||[]).splice(+i,1)}
+ else if(d.lhide){const j=d.lhide.indexOf("|"),k=d.lhide.slice(0,j),v=d.lhide.slice(j+1);(c.hide[k]=c.hide[k]||[]).push(v)}
+ else if(d.lreset){c.hide[d.lreset]=[]}
+ save();render();
+});
+document.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.dataset&&e.target.dataset.lin){e.preventDefault();const b=document.querySelector(`[data-ladd="${e.target.dataset.lin}"]`);b&&b.click()}});
 var _navKey=null,_popping=false;
 function navSync(){const k=tab+"|"+(sel||"")+"|"+view;if(k===_navKey)return;const st={tab,sel,view};
  try{if(_navKey==null||_popping)history.replaceState(st,"");else history.pushState(st,"")}catch(_){}
